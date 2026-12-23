@@ -1,0 +1,5 @@
+{
+  "name": "@god-mode/server",
+  "type": "module",
+  "private": true
+}
