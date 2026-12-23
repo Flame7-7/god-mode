@@ -4,6 +4,10 @@
 
 Twenty villagers. One poisoned well. Two possible futures.
 
+**[Play God Mode in your browser](https://flame7-7.github.io/god-mode/)** · No installation, sign-in or API key needed.
+
+The live demo uses the mock provider. Each tab runs its own village, and your events stay in that tab. Refresh to start over. Run the local version below for SQLite saves or real model providers.
+
 ## Quickstart
 
 Use Node.js 22.18+ or Node 24 with npm. From the repository root run
@@ -57,6 +61,8 @@ Ollama needs a running server with the chosen model installed. For other endpoin
 | `npm run browser` | Exercise the UI on a temporary database with Chrome on Windows or Playwright Chromium |
 | `npm run typecheck` | Check TypeScript |
 | `npm run build` | Compile the frontend into dist. The simulation still needs the Node server. |
+| `npm run build:demo` | Build the standalone mock demo in `dist/demo` for static hosting |
+| `npm run browser -- --demo` | Test the standalone build after running `npm run build:demo` |
 
 Browser tests use port 4197 and write ignored local screenshots. If Chrome is absent, run `npx playwright install chromium` once.
 

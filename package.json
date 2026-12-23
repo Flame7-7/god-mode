@@ -16,6 +16,7 @@
     "typecheck": "tsc --noEmit",
     "dev": "node --env-file-if-exists=.env apps/server/src/server.ts",
     "build": "vite build",
+    "build:demo": "vite build --mode demo --base ./ --outDir dist/demo",
     "quickstart": "node scripts/start.mjs",
     "browser": "node tests/browser.mjs"
   },

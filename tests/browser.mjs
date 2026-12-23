@@ -3,15 +3,36 @@ import { spawn } from "node:child_process"
 import assert from "node:assert/strict"
 import { existsSync } from "node:fs"
 const port = 4197
-const server = spawn(process.execPath, ["apps/server/src/server.ts"], {
-  env: {
-    ...process.env,
-    PORT: String(port),
-    DB_PATH: ":memory:",
-    LLM_PROVIDER: "mock",
-  },
-  stdio: "inherit",
-})
+const demo = process.argv.includes("--demo")
+const remote = process.env.DEMO_URL
+const server = remote
+  ? null
+  : spawn(
+      process.execPath,
+      demo
+        ? [
+            "node_modules/vite/bin/vite.js",
+            "preview",
+            "--outDir",
+            "dist/demo",
+            "--port",
+            String(port),
+            "--host",
+            "127.0.0.1",
+            "--strictPort",
+          ]
+        : ["apps/server/src/server.ts"],
+      {
+        env: {
+          ...process.env,
+          PORT: String(port),
+          VITE_TEST_PORT: String(port + 20000),
+          DB_PATH: ":memory:",
+          LLM_PROVIDER: "mock",
+        },
+        stdio: "inherit",
+      },
+    )
 let browser
 try {
   const path = "C:/Program Files/Google/Chrome/Application/chrome.exe"
@@ -23,7 +44,8 @@ try {
   const errors = []
   page.on("pageerror", (e) => errors.push(e.message))
   page.setDefaultTimeout(14000)
-  const url = "http://127.0.0.1:" + port
+  if (demo) page.on("websocket", () => errors.push("Unexpected WebSocket"))
+  const url = remote || "http://127.0.0.1:" + port
   for (let n = 0; n < 40; n++) {
     try {
       await fetch(url)
@@ -63,6 +85,15 @@ try {
   await page.screenshot({ path: "compare.png" })
   await click("Keep B")
   await page.locator(".split").waitFor({ state: "hidden" })
+  if (demo) {
+    await page.locator("input[type=range]").press("Home")
+    await click("Fork timeline")
+    await page.getByText("Tick 0 · 0 villagers differ").waitFor()
+    await click("Keep A")
+    await page.reload()
+    await click("Pause")
+    assert.equal(await page.locator(".story").count(), 0)
+  }
   await page.setViewportSize({ width: 390, height: 844 })
   await page.screenshot({ path: "mobile.png", fullPage: true })
   assert.ok(await page.evaluate(() => document.body.scrollWidth <= innerWidth))
@@ -70,5 +101,5 @@ try {
   console.log("Browser checks passed")
 } finally {
   await browser?.close()
-  server.kill()
+  server?.kill()
 }

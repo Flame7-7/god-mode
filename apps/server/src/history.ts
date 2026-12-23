@@ -1,31 +1,9 @@
 import { DatabaseSync } from "node:sqlite"
 import { createHash } from "node:crypto"
-import { advance } from "../../../packages/engine/src/tick.ts"
-import type { Decision } from "../../../packages/shared/src/model.ts"
+import { apply, type RecordTick } from "../../../packages/engine/src/playback.ts"
 import type { View } from "../../../packages/shared/src/live.ts"
 import type { Session } from "./session.ts"
 
-type RecordTick = { decisions: Decision[]; input?: string }
-function apply(view: View, { decisions, input }: RecordTick): View {
-  const tick = view.world.tick,
-    world = advance(view.world, decisions, input)
-  const feed = view.feed.slice()
-  for (const d of decisions)
-    feed.unshift({
-      tick,
-      name: d.request.speaker,
-      ...(d.request.kind === "conversation" ? { to: d.request.listener } : {}),
-      text: d.reply.speech,
-    })
-  if (input)
-    feed.unshift({
-      tick,
-      name: "Intervention",
-      text: input,
-      event: world.events.at(-1)!.id,
-    })
-  return { world, feed: feed.slice(0, 50) }
-}
 const hash = (v: View) =>
   createHash("sha256").update(JSON.stringify(v)).digest("hex")
 

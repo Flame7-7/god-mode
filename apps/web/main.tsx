@@ -1,3 +1,4 @@
+/// <reference types="vite/client" />
 import React, { useEffect, useState } from "react"
 import { createRoot } from "react-dom/client"
 import type { Live } from "../../packages/shared/src/live.ts"
@@ -7,7 +8,7 @@ import "@fontsource/space-grotesk/latin-500.css"
 import "@fontsource/space-grotesk/latin-700.css"
 import "./style.css"
 
-let socket: WebSocket
+let socket: Pick<WebSocket, "readyState" | "send">
 const send = (command: object) => {
   if (socket.readyState === 1) socket.send(JSON.stringify(command))
 }
@@ -61,14 +62,30 @@ function App() {
     [input, type] = useState(""),
     [offline, down] = useState(false)
   useEffect(() => {
+    if (import.meta.env.MODE === "demo") {
+      let cancelled = false
+      let stop: (() => void) | undefined
+      import("./demo.ts").then(({ start }) => {
+        if (cancelled) return
+        const demo = start(set)
+        socket = demo
+        stop = demo.close
+      })
+      return () => {
+        cancelled = true
+        stop?.()
+      }
+    }
     let retry: number
+    let connection: WebSocket
     function connect() {
-      socket = new WebSocket("ws://" + location.host)
-      socket.onmessage = (e) => {
+      connection = new WebSocket("ws://" + location.host)
+      socket = connection
+      connection.onmessage = (e) => {
         set(JSON.parse(e.data))
         down(false)
       }
-      socket.onclose = () => {
+      connection.onclose = () => {
         down(true)
         retry = window.setTimeout(connect, 1500)
       }
@@ -76,8 +93,8 @@ function App() {
     connect()
     return () => {
       clearTimeout(retry)
-      socket.onclose = null
-      socket.close()
+      connection.onclose = null
+      connection.close()
     }
   }, [])
   if (!data) return <main>Connecting to Bramblewick…</main>

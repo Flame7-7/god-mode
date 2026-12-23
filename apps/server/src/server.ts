@@ -11,7 +11,9 @@ const dev = await vite({
   server: {
     fs: { deny: ["**/.env*", "**/*.sqlite*", "**/.git/**", "**/*.{crt,pem}"] },
     middlewareMode: true,
-    hmr: false,
+    hmr: process.env.VITE_TEST_PORT
+      ? { port: Number(process.env.VITE_TEST_PORT), host: "127.0.0.1" }
+      : false,
   },
   appType: "spa",
 })
